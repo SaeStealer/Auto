@@ -1,0 +1,66 @@
+```local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameEvents = ReplicatedStorage:WaitForChild("GameEvents")
+local GiftPetEvent = GameEvents:WaitForChild("GiftPet")
+local AcceptGiftEvent = GameEvents:WaitForChild("AcceptPetGift")
+
+local petsToAcceptByName = {
+    "Dragonfly", "Raccoon", "Red Fox", "Queen Bee", "Disco Bee",
+    "T-Rex", "Spinosaurus", "Rainbow Spinosaurus", "Fennec Fox",
+    "Praying Mantis", "Echo Frog", "Chicken Zombie", "Butterfly",
+    "Cooked Owl", "Pack Bee", "Mimic Octopus", "Pterodactyl", "Brontosaurus",
+    "Dilophosaurus", "Ankylosaurus", "Rainbow Dilophosaurus",
+    "Rainbow Ankylosaurus", "Firefly", "Golden Bee", "Rainbow Parasaurolophus",
+    "Rainbow Iguanodon", "Rainbow Pachycephalosaurus"
+}
+
+local mutationsToAccept = {
+    "IronSkin", "Shiny", "Radiant", "Ascended", "Frozen", "Inverted",
+    "Windy", "Shocked", "Burning", "Corrupted", "Starfall",
+    "Overcharged", "Radioactive"
+}
+
+local MIN_BASE_WEIGHT_TO_ACCEPT = 2.5
+local AGE_TO_WEIGHT_FACTOR = 0.1925
+
+local function getWeight(description)
+    local weightString = string.match(description, "%[([%d%.]+) KG%]")
+    return tonumber(weightString)
+end
+
+local function getAgeInDays(description)
+    local ageString = string.match(description, "%[Age (%d+)%]")
+    return tonumber(ageString)
+end
+
+GiftPetEvent.OnClientEvent:Connect(function(giftId, petDescription, senderName)
+    for _, mutationName in ipairs(mutationsToAccept) do
+        if string.find(petDescription, mutationName, 1, true) then
+            AcceptGiftEvent:FireServer(true, giftId)
+            return
+        end
+    end
+
+    for _, petName in ipairs(petsToAcceptByName) do
+        if string.find(petDescription, petName, 1, true) then
+            AcceptGiftEvent:FireServer(true, giftId)
+            return
+        end
+    end
+
+    local displayedWeight = getWeight(petDescription)
+    local ageInDays = getAgeInDays(petDescription)
+
+    if displayedWeight and ageInDays then
+        local weightFromAge = ageInDays * AGE_TO_WEIGHT_FACTOR
+        local estimatedBaseWeight = displayedWeight - weightFromAge
+        
+        if estimatedBaseWeight >= MIN_BASE_WEIGHT_TO_ACCEPT then
+            AcceptGiftEvent:FireServer(true, giftId)
+            return
+        end
+    end
+end)
+
+pcall(function()
+    game:GetService("TextChatService").TextChannels.RBXGeneral:SendAsync("Auto-Accept script loaded and fixed.")
+end)```
